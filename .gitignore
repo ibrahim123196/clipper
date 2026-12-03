@@ -1,0 +1,15 @@
+.env
+.venv/
+output/
+client_secret.json
+yt_token.json
+__pycache__/
+settings.json
+
+client_secret*.json
+yt_token*.json
+*.mp4
+*.ass
+data/
+.env*
+!.env.example

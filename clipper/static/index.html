@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipper</title>
+<style>
+  :root{
+    --bg:#0b0b0f; --panel:#14141b; --panel2:#1b1b24; --line:#2a2a36;
+    --text:#f2f2f5; --muted:#9a9aab; --accent:#c6ff3d; --accent-ink:#0b0b0f;
+    --hot:#ff4d6d; --ok:#3ddc97; --warn:#ffb020; --yt:#ff3b30; --ig:#d62976;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Inter","Segoe UI",system-ui,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  a{color:var(--accent)}
+  .wrap{max-width:1240px;margin:0 auto;padding:28px 24px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.02em}
+  .logo b{background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:2px 8px;transform:rotate(-3deg);display:inline-block}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;gap:6px;cursor:default}
+  .chip i{width:7px;height:7px;border-radius:50%;background:var(--hot)}
+  .chip.on i{background:var(--ok)}
+  .chip.opt:not(.on) i{background:var(--warn)}
+
+  .hero{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+  .urlrow{display:flex;gap:10px}
+  .urlrow input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:15px 16px;font-size:16px;outline:none}
+  .urlrow input:focus{border-color:var(--accent)}
+  .btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;background:var(--panel2);border:1px solid var(--line)}
+  .btn:hover{border-color:#444}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:14px 26px;font-size:16px}
+  .btn.primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn.sm{padding:8px 12px;font-size:13px;border-radius:10px}
+  .btn.yt{background:var(--yt);border-color:var(--yt);color:#fff}
+  .btn.ig{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);border:0;color:#fff}
+  .btn.ghost{background:none}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:18px}
+  .opt label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
+  .opt select,.opt input[type=number]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+  .toggle{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding-top:22px}
+  .toggle input{display:none}
+  .toggle span.sw{width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;transition:.15s;flex:none}
+  .toggle span.sw:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.15s}
+  .toggle input:checked + span.sw{background:var(--accent)}
+  .toggle input:checked + span.sw:after{left:19px;background:var(--accent-ink)}
+  .targets{display:none;gap:8px;margin-top:8px}
+  .targets.show{display:flex}
+  details.adv{margin-top:14px;color:var(--muted)}
+  details.adv summary{cursor:pointer;font-size:13px}
+
+  .grid{display:grid;grid-template-columns:1fr 300px;gap:22px;margin-top:22px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 14px;font-weight:700}
+
+  .stages{display:flex;gap:4px;margin-bottom:14px}
+  .stage{flex:1;text-align:center;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .stage .bar{height:5px;border-radius:99px;background:var(--line);margin-bottom:6px}
+  .stage.done .bar{background:var(--ok)}
+  .stage.active .bar{background:var(--accent);animation:pulse 1s infinite alternate}
+  .stage.active{color:var(--text)}
+  @keyframes pulse{to{opacity:.4}}
+  .jobhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .jobtitle{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{font-size:12px;padding:3px 10px;border-radius:99px;font-weight:700}
+  .badge.running{background:#2a3010;color:var(--accent)}
+  .badge.done{background:#0f2a20;color:var(--ok)}
+  .badge.failed,.badge.stopped{background:#2e1218;color:var(--hot)}
+  pre.log{background:#07070a;border:1px solid var(--line);border-radius:10px;padding:12px;height:180px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:#b9b9c8;margin:0;white-space:pre-wrap;word-break:break-all}
+  details.logbox summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:8px}
+
+  .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:18px}
+  .clip{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+  .clip video{width:100%;aspect-ratio:9/16;background:#000;display:block;object-fit:contain}
+  .clip .body{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .scores{display:flex;gap:6px;flex-wrap:wrap}
+  .score{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+  .score.ai{color:var(--accent);border-color:#3c4a18}
+  .clip input,.clip textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px;resize:vertical}
+  .clip input.title{font-weight:700;font-size:14px}
+  .uprow{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+  .uprow .btn{flex:1}
+  .upstate{font-size:12px;color:var(--muted)}
+  .upstate.err{color:var(--hot)}
+  .upstate.ok{color:var(--ok)}
+  .row{display:flex;gap:8px;align-items:center}
+  .muted{color:var(--muted)}
+  .empty{text-align:center;padding:50px 20px;color:var(--muted)}
+  .empty .big{font-size:42px;margin-bottom:6px}
+
+  .hist{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto}
+  .hitem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border-radius:10px;border:1px solid transparent;cursor:pointer}
+  .hitem:hover,.hitem.sel{background:var(--panel2);border-color:var(--line)}
+  .hitem .u{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hitem .t{font-size:11px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dot.running{background:var(--accent)} .dot.done{background:var(--ok)} .dot.failed,.dot.stopped{background:var(--hot)}
+  .help{font-size:13px;color:var(--muted);line-height:1.6}
+  .help code{background:var(--bg);padding:1px 6px;border-radius:5px;color:var(--text)}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px;max-width:560px;width:100%}
+  .modal h3{margin:0 0 6px;font-size:22px}
+  .modal p{color:var(--muted);margin:0 0 18px}
+  .pathrow{display:flex;gap:8px}
+  .pathrow input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:13px ui-monospace,Consolas,monospace}
+  .pathrow input:focus{border-color:var(--accent);outline:none}
+  .modal .actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+  .err{color:var(--hot);font-size:13px;min-height:18px;margin-top:8px}
+  .disk{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+  .disk i{display:block;height:100%;background:var(--accent)}
+  .disk.low i{background:var(--hot)}
+  .savepath{font:12px ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;word-break:break-all;color:var(--text)}
+  .setrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+  .cr{border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.5;border:1px solid}
+  .cr b{font-size:14px}
+  .cr.low{background:#0f2a20;border-color:#1f5a40;color:#bff0d8}
+  .cr.medium{background:#2e2610;border-color:#5a4a1a;color:#f5e2a8}
+  .cr.high{background:#2e1218;border-color:#5a2230;color:#f7c4cd}
+  .cr .ev{font-style:italic;opacity:.85;margin-top:4px}
+  .chan{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;padding:4px 0}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--hot);color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><b>✂</b> Clipper</div>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <section class="hero">
+    <div class="urlrow">
+      <input id="url" placeholder="Paste a YouTube video or stream link…" autocomplete="off">
+      <button class="btn primary" id="go">Find clips</button>
+    </div>
+    <div class="opts">
+      <div class="opt"><label>Clips to make</label>
+        <select id="top"><option>1</option><option>3</option><option selected>5</option><option>8</option><option>10</option></select></div>
+      <div class="opt"><label>Min length</label>
+        <select id="min_len"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15" selected>15 sec</option><option value="20">20 sec</option><option value="30">30 sec</option></select></div>
+      <div class="opt"><label>Max length</label>
+        <select id="max_len"><option value="30">30 sec</option><option value="45">45 sec</option><option value="59" selected>59 sec</option><option value="90">90 sec</option></select></div>
+      <div class="opt"><label>Layout</label>
+        <select id="layout"><option value="blur" selected>Full frame + blur (gaming)</option><option value="crop">Centre crop (IRL)</option></select></div>
+      <div class="opt"><label>Speech model</label>
+        <select id="whisper_model"><option value="auto" selected>Auto (best for my PC)</option><option value="base">Fastest (base)</option><option value="small">Balanced (small)</option><option value="large-v3-turbo">Best (turbo, needs GPU)</option></select></div>
+      <div class="opt"><label>Speech source</label>
+        <select id="speech_source"><option value="youtube" selected>YouTube captions (instant)</option><option value="listen">Listen myself (slower)</option></select></div>
+      <div class="opt"><label>Caption language</label>
+        <select id="captions"><option value="auto" selected>Auto: English or Hinglish</option><option value="hinglish">Always Hinglish</option><option value="english">Always English</option></select></div>
+      <label class="toggle"><input type="checkbox" id="ai" checked><span class="sw"></span>AI picks the funniest</label>
+      <label class="toggle" title="The AI reads everything that was said to find quiet funny or awkward moments loudness misses. Needs AI picks."><input type="checkbox" id="deep_scan" checked><span class="sw"></span>Deep scan (AI reads it all)</label>
+      <label class="toggle" title="Off = only listens around the hot moments (much faster)"><input type="checkbox" id="full_listen"><span class="sw"></span>Listen to whole video (slow)</label>
+      <div class="opt"><label>Title text on clip</label>
+        <select id="hook_mode"><option value="full" selected>Whole clip</option><option value="3s">First 3 seconds</option><option value="off">Off</option></select></div>
+      <div>
+        <label class="toggle"><input type="checkbox" id="auto_upload"><span class="sw"></span>Auto-upload when done</label>
+        <div class="targets" id="targets">
+          <label class="row"><input type="checkbox" value="youtube" checked> YouTube</label>
+          <label class="row"><input type="checkbox" value="instagram"> Instagram</label>
+          <select id="privacy" class="btn sm"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select>
+        </div>
+      </div>
+    </div>
+    <details class="adv"><summary>Advanced</summary>
+      <div class="opts">
+        <div class="opt"><label>Who's in the video (for titles)</label><input type="text" id="creator_name" placeholder="auto from channel name" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px"></div>
+        <div class="opt"><label>Min AI score (1–10)</label><input type="number" id="min_ai_score" value="6" min="1" max="10"></div>
+        <div class="opt" style="grid-column:span 2"><label>cookies.txt path (only if YouTube asks to sign in)</label><input type="text" id="cookies" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px"></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="grid">
+    <main>
+      <div class="card" id="jobcard">
+        <div class="empty"><div class="big">🎬</div>Paste a link above and hit <b>Find clips</b>.<br>Your clips will show up here to review before posting.</div>
+      </div>
+    </main>
+    <aside>
+      <div class="card"><h2>History</h2><div class="hist" id="hist"><div class="muted">No runs yet</div></div></div>
+      <div class="card" style="margin-top:16px"><h2>Your channels</h2><div id="chanPanel" class="help">…</div></div>
+      <div class="card" style="margin-top:16px"><h2>AI provider</h2><div id="aiPanel" class="help">…</div></div>
+      <div class="card" style="margin-top:16px"><h2>Storage</h2><div id="storage" class="help">…</div></div>
+      <div class="card" style="margin-top:16px"><h2>Setup</h2><div class="help" id="setup"></div></div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="folderModal">
+  <div class="modal">
+    <h3 id="fmTitle">Where should Clipper save your stuff?</h3>
+    <p>Downloaded videos and finished clips go here. Full streams can be several GB each, so pick a drive with plenty of free space.</p>
+    <div class="pathrow">
+      <input id="fmPath" spellcheck="false">
+      <button class="btn" id="fmBrowse">Browse…</button>
+    </div>
+    <div class="err" id="fmErr"></div>
+    <label class="toggle" style="padding-top:6px"><input type="checkbox" id="fmDelete"><span class="sw"></span>Delete the full video after clips are made (saves space)</label>
+    <label class="toggle" style="padding-top:10px" id="fmAskRow"><input type="checkbox" id="fmDontAsk"><span class="sw"></span>Always save here, don't ask again</label>
+    <div class="actions">
+      <button class="btn ghost" id="fmDefault">Use default folder</button>
+      <div class="row"><button class="btn ghost" id="fmCancel">Cancel</button><button class="btn primary" id="fmSave">Save</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const STAGES = [["download","Download"],["transcribe","Listen"],["judge","Pick"],["render","Edit"],["done","Done"]];
+let current = null, pollTimer = null, status = {};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toast = m => { const t=$("#toast"); t.textContent=m; t.style.display="block"; setTimeout(()=>t.style.display="none",4000); };
+const api = async (url, opts={}) => {
+  const r = await fetch(url, {headers:{"Content-Type":"application/json"}, ...opts});
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const fmtT = s => { s=Math.round(s); return `${Math.floor(s/3600)?Math.floor(s/3600)+":":""}${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+
+// -------- status chips + setup help
+async function loadStatus(){
+  status = await api("/api/status");
+  const items = [["ffmpeg","ffmpeg",1],["yt_dlp","yt-dlp",1],["whisper","Speech",1],["ai","AI",0],["youtube","YouTube",0],["instagram","Instagram",0]];
+  $("#chips").innerHTML = items.map(([k,n,req]) => `<span class="chip ${status[k]?"on":""} ${req?"":"opt"}"><i></i>${n}</span>`).join("");
+  const tips = [];
+  if(!status.ffmpeg) tips.push("❌ <b>ffmpeg</b> not found. Install it and restart this app.");
+  if(!status.yt_dlp || !status.whisper) tips.push("❌ Run <code>pip install -r requirements.txt</code> in the venv.");
+  if(!status.ai) tips.push("⚠️ <b>AI</b> is off. Set it up in the <b>AI provider</b> panel above (free options available), or untick “AI picks”.");
+  if(!status.youtube) tips.push("⚠️ <b>YouTube</b>: put <code>client_secret.json</code> in the project folder (see README).");
+  else if(!status.youtube_logged_in) tips.push("ℹ️ First YouTube upload will open a Google login window.");
+  if(!status.instagram) tips.push("⚠️ <b>Instagram</b>: set <code>IG_USER_ID</code> and <code>IG_ACCESS_TOKEN</code> (see README).");
+  $("#setup").innerHTML = tips.length ? tips.join("<br><br>") : "✅ Everything is set up.";
+  if(!status.ai) $("#ai").checked = false;
+  $("#ai").disabled = !status.ai;
+  if(!status.ai){ $("#deep_scan").checked = false; } $("#deep_scan").disabled = !status.ai;
+  $("#ai").closest("label").title = status.ai ? "Using " + status.ai_name : "Set up an AI provider first";
+}
+
+// -------- form
+$("#auto_upload").onchange = e => $("#targets").classList.toggle("show", e.target.checked);
+$("#url").addEventListener("keydown", e => { if(e.key==="Enter") start(); });
+$("#go").onclick = start;
+
+let pendingStart = null;
+async function start(){
+  const url = $("#url").value.trim();
+  if(!url) return toast("Paste a YouTube link first");
+  if(settings.ask_every_time){ pendingStart = true; showFolderModal("run"); return; }
+  return startJob({});
+}
+async function startJob(extra){
+  const url = $("#url").value.trim();
+  const o = {url, top:+$("#top").value, min_len:+$("#min_len").value, max_len:+$("#max_len").value, layout:$("#layout").value,
+    whisper_model:$("#whisper_model").value, captions:$("#captions").value, speech_source:$("#speech_source").value, ai:$("#ai").checked, deep_scan:$("#deep_scan").checked && $("#ai").checked, full_listen:$("#full_listen").checked, hook_mode:$("#hook_mode").value, creator_name:$("#creator_name").value.trim(),
+    auto_upload:$("#auto_upload").checked, privacy:$("#privacy").value,
+    targets:[...document.querySelectorAll("#targets input:checked")].map(i=>i.value),
+    min_ai_score:+$("#min_ai_score").value, cookies:$("#cookies").value.trim(), ...extra};
+  $("#go").disabled = true;
+  try { const {id} = await api("/api/jobs",{method:"POST",body:JSON.stringify(o)}); $("#url").value=""; openJob(id); loadHist(); loadSettings(); }
+  catch(e){ toast(e.message); }
+  $("#go").disabled = false;
+}
+
+// -------- history
+async function loadHist(){
+  const jobs = await api("/api/jobs");
+  $("#hist").innerHTML = jobs.length ? jobs.map(j => `
+    <div class="hitem ${j.id===current?"sel":""}" onclick="openJob('${j.id}')">
+      <span class="dot ${j.status}"></span>
+      <div style="flex:1;min-width:0"><div class="u">${esc(j.url)}</div>
+      <div class="t">${new Date(j.created*1000).toLocaleString()} ${j.clips?`· ${j.clips} clips`:""}</div></div>
+    </div>`).join("") : '<div class="muted">No runs yet</div>';
+}
+
+// -------- job view
+let lastRender = "";
+function openJob(id){ current=id; lastRender=""; clearInterval(pollTimer); poll(); pollTimer=setInterval(poll,1500); loadHist(); }
+
+async function poll(){
+  if(!current) return;
+  let j; try { j = await api("/api/jobs/"+current); } catch(e){ return; }
+  const uploading = Object.values(j.uploads||{}).some(u=>u.state==="uploading");
+  if(j.status!=="running" && !uploading){ clearInterval(pollTimer); pollTimer=null; loadHist(); }
+  renderJob(j);
+}
+
+function renderJob(j){
+  currentJob = j;
+  const idx = STAGES.findIndex(s=>s[0]===j.stage);
+  const stages = STAGES.map(([k,n],i)=>`<div class="stage ${j.status==="done"||i<idx?"done":(i===idx&&j.status==="running"?"active":"")}"><div class="bar"></div>${n}</div>`).join("");
+  const sig = j.status + "|" + (j.clips||[]).length + "|" + (j.copyright ? j.copyright.status : "");
+  const head = `
+    <div class="jobhead"><div class="jobtitle">${esc(j.options.url)}</div>
+      <div class="row"><span class="badge ${j.status}">${j.status}</span>
+      ${j.status==="done"?`<button class="btn sm" onclick="openFolder('${j.id}')">📂 Open folder</button>`:""}
+      ${j.status==="running"?`<button class="btn sm ghost" onclick="cancel('${j.id}')">Stop</button>`:`<button class="btn sm ghost" onclick="del('${j.id}')">Delete</button>`}</div></div>
+    <div class="stages">${stages}</div>
+    ${crBox(j.copyright)}`;
+  if(sig !== lastRender){
+    lastRender = sig;
+    $("#jobcard").innerHTML = head + `
+      <details class="logbox" ${j.status!=="done"?"open":""}><summary>Log</summary><pre class="log" id="log"></pre></details>
+      <div id="clipsArea"></div>`;
+    renderClips(j);
+  } else {
+    $("#jobcard").querySelector(".stages").innerHTML = stages;
+  }
+  const log = $("#log"); if(log){ const atEnd = log.scrollTop+log.clientHeight>=log.scrollHeight-20; log.textContent=j.log.join("\n"); if(atEnd) log.scrollTop=log.scrollHeight; }
+  updateUploads(j);
+}
+
+function crBox(c){
+  if(!c) return "";
+  const icon = {low:"✅", medium:"⚠️", high:"⛔"}[c.risk] || "ℹ️";
+  return `<div class="cr ${c.risk}"><b>${icon} ${esc(c.label)}</b><br>${esc(c.detail)}
+    ${c.evidence?`<div class="ev">“${esc(c.evidence)}”</div>`:""}
+    ${c.music?`<div style="margin-top:6px">🎵 ${esc(c.music_detail)}</div>`:""}
+    ${c.status==="standard"&&!myChannels.length?`<div style="margin-top:6px;opacity:.85">Is this your video? Add your channel under <b>Your channels</b> and run it again.</div>`:""}</div>`;
+}
+let currentJob = null;
+function renderClips(j){
+  const area = $("#clipsArea");
+  if(j.status==="failed" && !(j.clips||[]).length){ area.innerHTML = `<p class="muted" style="margin-top:14px">Something went wrong. Check the log above (the last red lines usually say why).</p>`; return; }
+  if(j.status==="done" && !(j.clips||[]).length){ area.innerHTML = `<p class="muted" style="margin-top:14px">No moments passed the bar. Try lowering <b>Min AI score</b> in Advanced, or turn off AI picks.</p>`; return; }
+  if(!(j.clips||[]).length){ area.innerHTML=""; return; }
+  area.innerHTML = `<div class="clips">${j.clips.map(c=>`
+    <div class="clip" data-i="${c.index}">
+      <video src="${c.url}" controls preload="metadata" playsinline></video>
+      <div class="body">
+        <div class="scores">
+          ${c.pieces&&c.pieces.length?`<span class="score ai">${c.pieces.length} moments combined</span>`:`<span class="score">${fmtT(c.start)} → ${fmtT(c.end)}</span>`}
+          <span class="score">${Math.round(c.length ?? (c.end-c.start))}s</span>
+          <span class="score">hype ${c.score}</span>
+          ${c.ai_score!=null?`<span class="score ai">AI ${c.ai_score}/10</span>`:""}
+          ${c.breakdown&&c.breakdown.deep_scan?`<span class="score ai" title="${esc(c.breakdown.why||"")}">🔎 ${esc(c.breakdown.deep_scan)}</span>`:""}
+        </div>
+        <input class="title" value="${esc(c.title)}" placeholder="Title" onchange="save('${j.id}',${c.index})">
+        <textarea rows="2" class="caption" placeholder="Caption" onchange="save('${j.id}',${c.index})">${esc(c.caption)}</textarea>
+        <input class="tags" value="${esc((c.hashtags||[]).join(" "))}" placeholder="hashtags (space separated)" onchange="save('${j.id}',${c.index})">
+        <div class="uprow">
+          <button class="btn sm yt" onclick="up('${j.id}',${c.index},'youtube')">▶ YouTube</button>
+          <button class="btn sm ig" onclick="up('${j.id}',${c.index},'instagram')">◎ Instagram</button>
+          <a class="btn sm" href="${c.url}" download title="Download">⬇</a>
+        </div>
+        <div class="row" style="font-size:12px"><span class="muted">YouTube privacy</span>
+          <select class="priv btn sm" style="flex:1"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private" selected>Private</option></select>
+        </div>
+        <div class="upstate" id="up-${c.index}"></div>
+      </div>
+    </div>`).join("")}</div>`;
+}
+
+function updateUploads(j){
+  (j.clips||[]).forEach(c=>{
+    const el = document.getElementById("up-"+c.index); if(!el) return;
+    const parts = []; let cls = "";
+    for(const t of ["youtube","instagram"]){
+      const u = (j.uploads||{})[`${c.index}:${t}`] || ((c.uploads||{})[t] ? {state:String(c.uploads[t]).startsWith("error")?"error":"done", id:c.uploads[t], error:c.uploads[t]} : null);
+      if(!u) continue;
+      const name = t==="youtube"?"YouTube":"Instagram";
+      if(u.state==="uploading") parts.push(`⏳ ${name} uploading…`);
+      if(u.state==="done") { parts.push(`✅ ${name} ${u.link?`<a href="${u.link}" target="_blank">open</a>`:"posted"}`); cls="ok"; }
+      if(u.state==="error") { parts.push(`❌ ${name}: ${esc(u.error)}`); cls="err"; }
+    }
+    el.className = "upstate "+cls; el.innerHTML = parts.join("<br>");
+  });
+}
+
+async function save(jid, i){
+  const card = document.querySelector(`.clip[data-i="${i}"]`);
+  await api(`/api/jobs/${jid}/clips/${i}`, {method:"POST", body:JSON.stringify({
+    title: card.querySelector(".title").value, caption: card.querySelector(".caption").value,
+    hashtags: card.querySelector(".tags").value.split(/[\s,]+/).filter(Boolean).map(t=>t.replace(/^#/,""))})});
+}
+
+async function up(jid, i, target){
+  const c = currentJob && currentJob.copyright;
+  if(c && (c.risk === "high" || c.status === "invited")){
+    const ok = confirm(`${c.label}: ${c.detail}\n\nDo you have permission to post this clip?`);
+    if(!ok) return;
+  }
+  if(target==="youtube" && !status.youtube) return toast("Set up YouTube first (client_secret.json) – see Setup panel");
+  if(target==="instagram" && !status.instagram) return toast("Set up Instagram first – see Setup panel");
+  const privacy = document.querySelector(`.clip[data-i="${i}"] .priv`).value;
+  await save(jid, i);
+  await api(`/api/jobs/${jid}/clips/${i}/upload`, {method:"POST", body:JSON.stringify({target, privacy})});
+  if(!pollTimer) pollTimer = setInterval(poll, 2000);
+  poll();
+}
+
+async function cancel(id){
+  const b = document.querySelector(".jobhead .btn.ghost"); if(b){ b.textContent="Stopping…"; b.disabled=true; }
+  try { await api(`/api/jobs/${id}/cancel`,{method:"POST"}); } catch(e){ toast(e.message); }
+  lastRender=""; poll(); loadHist();
+}
+async function del(id){ if(!confirm("Delete this run and its clips?")) return; await api(`/api/jobs/${id}`,{method:"DELETE"}); current=null; $("#jobcard").innerHTML='<div class="empty"><div class="big">🎬</div>Deleted.</div>'; loadHist(); }
+
+// -------- your channels
+let myChannels = [];
+async function loadChannels(){
+  myChannels = await api("/api/channels");
+  $("#chanPanel").innerHTML = `
+    <div style="margin-bottom:8px">Clips from these channels are marked as <b>your own</b> in the copyright check.</div>
+    ${myChannels.map(c=>`<div class="chan"><span>📺 ${esc(c.title)}</span><button class="btn sm ghost" onclick="removeChannel('${c.id}')">Remove</button></div>`).join("") || '<div class="muted" style="margin-bottom:6px">None yet. They\'re added automatically when you upload, or paste your channel link:</div>'}
+    <div class="row" style="margin-top:6px"><input id="chanUrl" placeholder="youtube.com/@yourchannel" style="flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px">
+    <button class="btn sm" id="chanAdd">Add</button></div><div id="chanMsg" style="font-size:12px;color:var(--hot);margin-top:4px"></div>`;
+  $("#chanAdd").onclick = async () => {
+    $("#chanMsg").textContent = "Checking…"; $("#chanMsg").style.color = "var(--muted)";
+    try { await api("/api/channels",{method:"POST",body:JSON.stringify({url:$("#chanUrl").value})}); loadChannels(); }
+    catch(e){ $("#chanMsg").style.color="var(--hot)"; $("#chanMsg").textContent = e.message; }
+  };
+}
+async function removeChannel(id){ await api("/api/channels/"+encodeURIComponent(id),{method:"DELETE"}); loadChannels(); }
+
+// -------- AI provider
+let aiInfo = {};
+const field = 'width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px;margin-top:4px';
+async function loadAI(){
+  aiInfo = await api("/api/ai");
+  const opts = aiInfo.providers.map(p=>`<option value="${p.id}" ${p.id===aiInfo.provider?"selected":""}>${esc(p.label)}</option>`).join("");
+  $("#aiPanel").innerHTML = `
+    ${aiInfo.available?`<div style="margin-bottom:8px">✅ Connected: <b>${esc(aiInfo.name)}</b></div>`:`<div style="margin-bottom:8px">Not connected. Pick a provider, paste your key, then Save &amp; test.</div>`}
+    <label class="muted" style="font-size:12px">Provider</label>
+    <select id="aiProv" style="${field}">${aiInfo.provider?"":"<option value=''>Choose…</option>"}${opts}</select>
+    <div id="aiKeyRow"><label class="muted" style="font-size:12px;display:block;margin-top:8px">API key <a id="aiKeyLink" target="_blank">get a key ↗</a></label>
+    <input id="aiKey" type="password" autocomplete="off" style="${field}" placeholder="${aiInfo.key_saved?"saved"+(aiInfo.key_hint?" ("+esc(aiInfo.key_hint)+")":"")+" – leave empty to keep":"paste your key"}"></div>
+    <label class="muted" style="font-size:12px;display:block;margin-top:8px">Model (optional)</label>
+    <input id="aiModel" style="${field}" value="${esc(aiInfo.model)}" placeholder="">
+    <div class="setrow"><span id="aiMsg" style="font-size:12px"></span><button class="btn sm" id="aiSave">Save &amp; test</button></div>`;
+  const sync = () => {
+    const p = aiInfo.providers.find(x=>x.id===$("#aiProv").value);
+    $("#aiKeyRow").style.display = p && !p.needs_key ? "none" : "";
+    if(p){ $("#aiKeyLink").href = p.key_page; $("#aiModel").placeholder = "default: " + p.default_model; }
+  };
+  $("#aiProv").onchange = sync; sync();
+  $("#aiSave").onclick = saveAI;
+}
+async function saveAI(){
+  const msg = $("#aiMsg"); msg.className=""; msg.textContent = "Saving…";
+  try {
+    await api("/api/ai",{method:"POST",body:JSON.stringify({provider:$("#aiProv").value, key:$("#aiKey").value, model:$("#aiModel").value})});
+    msg.textContent = "Testing…";
+    const t = await api("/api/ai/test",{method:"POST"});
+    await loadAI(); await loadStatus();
+    const m = $("#aiMsg");
+    if(t.ok){ m.style.color="var(--ok)"; m.textContent = `Works! (${t.seconds}s)`; }
+    else { m.style.color="var(--hot)"; m.textContent = t.error; }
+  } catch(e){ msg.style.color="var(--hot)"; msg.textContent = e.message; }
+}
+
+// -------- storage / save folder
+let settings = {};
+async function loadSettings(){
+  settings = await api("/api/settings");
+  const used = settings.total_gb ? 1 - settings.free_gb/settings.total_gb : 0;
+  const low = settings.free_gb != null && settings.free_gb < 10;
+  $("#storage").innerHTML = `
+    <div class="muted" style="margin-bottom:6px">Saving to</div>
+    <div class="savepath">${esc(settings.save_dir)}</div>
+    ${settings.free_gb!=null?`<div class="disk ${low?"low":""}"><i style="width:${Math.round(used*100)}%"></i></div>
+    <div style="font-size:12px" class="${low?"":"muted"}">${low?"⚠️ Low space: ":""}${settings.free_gb} GB free of ${settings.total_gb} GB</div>`:""}
+    <div class="setrow"><button class="btn sm" onclick="openFolder()">📂 Open</button><button class="btn sm" onclick="showFolderModal()">Change</button></div>
+    <label class="toggle" style="padding-top:12px;font-size:13px"><input type="checkbox" ${settings.ask_every_time?"checked":""} onchange="setAsk(this.checked)"><span class="sw"></span>Ask where to save each time</label>
+    <label class="toggle" style="padding-top:10px;font-size:13px"><input type="checkbox" ${settings.delete_source?"checked":""} onchange="setDelete(this.checked)"><span class="sw"></span>Delete full video after clipping</label>
+    <div class="setrow" style="font-size:12px"><span class="muted">Downloaded videos: ${settings.cache_gb} GB</span>
+      ${settings.cache_gb>0?`<button class="btn sm ghost" onclick="clearCache()">Clear</button>`:""}</div>`;
+  if(!settings.configured) showFolderModal(true);
+}
+let fmMode = "settings";
+function showFolderModal(mode){
+  fmMode = mode === true ? "first" : (mode || "settings");
+  $("#fmTitle").textContent = {first:"Welcome! Where should Clipper save your stuff?",
+    run:"Where should these clips be saved?", settings:"Change save folder"}[fmMode];
+  $("#fmPath").value = settings.save_dir || "";
+  $("#fmDelete").checked = !!settings.delete_source;
+  $("#fmDontAsk").checked = false;
+  $("#fmAskRow").style.display = fmMode === "run" ? "" : "none";
+  $("#fmSave").textContent = fmMode === "run" ? "Save here & start" : "Save";
+  $("#fmErr").textContent = "";
+  $("#fmCancel").style.display = fmMode === "first" ? "none" : "";
+  $("#folderModal").classList.add("show");
+}
+$("#fmBrowse").onclick = async () => {
+  $("#fmErr").textContent = "A folder window opened — it may be behind your browser.";
+  try { const r = await api("/api/pick-folder",{method:"POST"}); if(r.path) $("#fmPath").value = r.path; $("#fmErr").textContent=""; }
+  catch(e){ $("#fmErr").textContent = e.message; }
+};
+$("#fmDefault").onclick = () => { $("#fmPath").value = settings.default_dir; };
+$("#fmCancel").onclick = () => $("#folderModal").classList.remove("show");
+$("#fmSave").onclick = async () => {
+  if(fmMode === "run"){
+    $("#folderModal").classList.remove("show");
+    if(settings.delete_source !== $("#fmDelete").checked) await setDelete($("#fmDelete").checked);
+    return startJob({save_dir:$("#fmPath").value, dont_ask:$("#fmDontAsk").checked});
+  }
+  try {
+    await api("/api/settings",{method:"POST",body:JSON.stringify({save_dir:$("#fmPath").value, delete_source:$("#fmDelete").checked})});
+    $("#folderModal").classList.remove("show"); loadSettings(); loadHist();
+  } catch(e){ $("#fmErr").textContent = e.message; }
+};
+async function setAsk(v){ await api("/api/settings",{method:"POST",body:JSON.stringify({ask_every_time:v})}); loadSettings(); }
+async function setDelete(v){ await api("/api/settings",{method:"POST",body:JSON.stringify({delete_source:v})}); loadSettings(); }
+async function openFolder(job){ try { await api("/api/open-folder",{method:"POST",body:JSON.stringify({job})}); } catch(e){ toast(e.message); } }
+async function clearCache(){ if(!confirm("Delete all downloaded full videos? Your clips are kept. Re-running a video will download it again.")) return; await api("/api/clear-cache",{method:"POST"}); loadSettings(); }
+
+loadSettings(); loadChannels(); loadAI(); loadStatus(); loadHist().then(()=>{ /* open newest */ fetch("/api/jobs").then(r=>r.json()).then(js=>{ if(js[0]) openJob(js[0].id); }); });
+</script>
+</body>
+</html>
